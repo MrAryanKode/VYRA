@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "strict": true,
+    "skipLibCheck": true,
+    "outDir": ".test-out",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["src/island/machine.ts", "src/island/layout.ts", "src/island/motion.ts", "src/theme/palette.ts", "src/types.ts", "tests"]
+}
