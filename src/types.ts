@@ -20,6 +20,12 @@ export interface MediaSnapshot {
   thumb: string | null;
 }
 
+export type UpdateStatus =
+  | { status: "checking" }
+  | { status: "available"; version: string }
+  | { status: "latest"; version: string }
+  | { status: "error"; message: string };
+
 export type MediaMessage =
   | { type: "none" }
   | { type: "unavailable"; reason: string }
@@ -40,6 +46,7 @@ export interface AppNotification {
   body: string;
   category: NotifCategory;
   arrivedAt: number;
+  iconDataUrl?: string | null;
 }
 
 export interface CalendarEvent {
@@ -72,6 +79,8 @@ export interface SystemSnapshot { brightness: number | null; }
 export interface PowerStatus { percent: number; charging: boolean; pluggedIn: boolean; changed?: boolean; timestamp?: number; }
 
 export interface VyraApi {
+  checkForUpdates(): Promise<unknown>;
+onUpdateStatus(cb: (status: UpdateStatus) => void): () => void;
   getSettings(): Promise<Settings>;
   setSettings(patch: Partial<Settings>): Promise<Settings>;
   mediaCommand(cmd: MediaCommand): Promise<void>;
@@ -86,6 +95,10 @@ export interface VyraApi {
   onPower(cb: (p: PowerStatus) => void): () => void;
   setFocusable(focusable: boolean): void;
   onNotification(cb: (n: AppNotification) => void): () => void;
+  onNotificationIcon(cb: (data: {
+  id: string;
+  iconDataUrl: string;
+}) => void): () => void;
   onNotificationEnd(cb: (id: string) => void): () => void;
   onNotifStatus(cb: (s: { ok: boolean; reason?: string }) => void): () => void;
   onCalendar(cb: (s: CalendarState) => void): () => void;

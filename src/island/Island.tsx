@@ -68,7 +68,7 @@ export function Island({ island, settings, onSettings }: { island: IslandApi; se
         style={{ top: TOP_MARGIN }}
       >
         <div className="sheen" />
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={false} mode="wait">
           <Layer key={layerKey} kind={kind}>
             {kind === "idle" && <IdleView />}
             {(kind === "music" || kind === "paused") && media && <MusicCompact snap={media} />}

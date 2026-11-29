@@ -1,4 +1,5 @@
-"use strict";
+﻿"use strict";
+const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { app, BrowserWindow, ipcMain, screen, globalShortcut, Tray, Menu, nativeImage, session, desktopCapturer, net } = require("electron");
@@ -8,8 +9,18 @@ const { WallpaperWatcher, readWallpaperDataUrl } = require("./services/wallpaper
 const { NotificationService } = require("./services/notifications");
 const { CalendarService } = require("./services/calendar");
 const { log } = require("./services/log");
+const {
+  initializeUpdater,
+  checkForUpdates,
+  disposeUpdater
+} = require("./services/updater");
 
 const DEV = process.env.VYRA_DEV === "1";
+
+// Keep development data, cache and instance lock separate from installed VYRA.
+if (DEV) {
+  app.setPath("userData", path.join(app.getPath("appData"), "VYRA-dev"));
+}
 // Keep in sync with src/island/layout.ts. The window never resizes: the pill morphs inside it.
 const WIN_W = 560;
 const WIN_H = 560;
@@ -33,6 +44,108 @@ let calendar = null;
 const aumidById = new Map(); // notification id -> app id, so "Open app" can only launch apps we actually saw
 let visible = true;
 let registeredShortcut = null;
+
+
+
+const appIconCache = new Map();
+
+async function getNotificationIcon(aumid) {
+  if (!aumid || process.platform !== "win32") return null;
+
+  if (appIconCache.has(aumid)) {
+    return appIconCache.get(aumid);
+  }
+
+  const pending = (async () => {
+    try {
+      const whatsappPackage = await (async () => {
+        if (
+          aumid.includes("com.whatsapp") ||
+          aumid.includes("WhatsAppDesktop")
+        ) {
+          return await app.getFileIcon(
+            "C:\\Windows\\System32\\imageres.dll",
+            { size: "large" }
+          ).catch(() => null);
+        }
+        return null;
+      })();
+
+      // Resolve Phone Link's relayed WhatsApp identity to WhatsApp Desktop.
+      const isWhatsApp =
+        aumid.includes("YourPhoneNotifications_com.whatsapp") ||
+        aumid.includes("WhatsAppDesktop");
+
+      if (isWhatsApp) {
+        const packageRoot =
+          "C:\\Program Files\\WindowsApps";
+
+        const { execFile } = require("node:child_process");
+        const { promisify } = require("node:util");
+        const execFileAsync = promisify(execFile);
+
+        const { stdout } = await execFileAsync(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            `Get-AppxPackage -Name '5319275A.WhatsAppDesktop' | Select-Object -First 1 -ExpandProperty InstallLocation`
+          ],
+          { timeout: 8000, windowsHide: true }
+        );
+
+        const installLocation = stdout.trim();
+
+        if (installLocation) {
+          const candidates = [
+            path.join(installLocation, "Assets", "StoreLogo.scale-200.png"),
+            path.join(installLocation, "Assets", "StoreLogo.png")
+          ];
+
+          for (const iconPath of candidates) {
+            if (!fs.existsSync(iconPath)) continue;
+
+            const image = nativeImage.createFromPath(iconPath);
+
+            if (!image.isEmpty()) {
+              return image.resize({
+                width: 64,
+                height: 64
+              }).toDataURL();
+            }
+          }
+        }
+      }
+
+      // Fallback: use the original Windows application's icon.
+      const image = await app.getFileIcon(aumid, {
+        size: "large"
+      }).catch(() => null);
+
+      if (image && !image.isEmpty()) {
+        return image.resize({
+          width: 64,
+          height: 64
+        }).toDataURL();
+      }
+
+      return null;
+    } catch (error) {
+      console.warn("[VYRA ICON]", error.message);
+      return null;
+    }
+  })();
+
+  appIconCache.set(aumid, pending);
+
+  const result = await pending;
+  appIconCache.set(aumid, result);
+
+  return result;
+}
+
+
 
 const send = (channel, payload) => {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
@@ -98,7 +211,9 @@ const fromUs = (event) => win && !win.isDestroyed() && event.sender === win.webC
 function registerShortcut() {
   if (registeredShortcut) globalShortcut.unregister(registeredShortcut);
   registeredShortcut = null;
-  const accel = settings.get().shortcut;
+  const accel = DEV
+  ? "CommandOrControl+Alt+Shift+V"
+  : settings.get().shortcut;
   try {
     if (globalShortcut.register(accel, () => send("island:toggle"))) registeredShortcut = accel;
     else console.error(`[shortcut] ${accel} is taken by another app`);
@@ -186,6 +301,10 @@ function startPowerWatcher() {
 }
 
 function registerIpc() {
+  ipcMain.handle("updates:check", (e) => {
+  if (!fromUs(e)) return null;
+  return checkForUpdates();
+});
   ipcMain.handle("settings:get", (e) => (fromUs(e) ? settings.get() : null));
   ipcMain.handle("settings:set", (e, patch) => {
     if (!fromUs(e)) return null;
@@ -200,7 +319,19 @@ function registerIpc() {
     if (fromUs(e) && typeof cmd === "string") media.command(cmd);
   });
   ipcMain.handle("media:get", (e) => (fromUs(e) && media ? media.last : null));
-  ipcMain.handle("notif:history", (e) => (fromUs(e) && notifs ? notifs.history : []));
+  ipcMain.handle("notif:history", (e) => {
+  if (!fromUs(e) || !notifs) return [];
+
+  const history = notifs.history || [];
+
+  for (const item of history) {
+    if (item.id && item.aumid) {
+      aumidById.set(String(item.id), item.aumid);
+    }
+  }
+
+  return history.map(({ aumid, ...safe }) => safe);
+});
   ipcMain.handle("calendar:get", (e) => (fromUs(e) && calendar ? { events: calendar.agenda, status: calendar.status } : null));
   ipcMain.handle("app:open", (e, id) => {
     if (!fromUs(e) || typeof id !== "string") return;
@@ -263,7 +394,9 @@ function registerAudioLoopback() {
 app.whenReady().then(() => {
   settings = new SettingsStore();
   createWindow();
+  initializeUpdater(send);
   registerAudioLoopback();
+  startPowerWatcher();
   registerIpc();
   registerShortcut();
   applyLoginItem();
@@ -333,12 +466,32 @@ app.whenReady().then(() => {
   media.start();
 
   notifs = new NotificationService({ log: (m) => log("notifications", m) });
-  notifs.on("notification", (n) => {
-    aumidById.set(n.id, n.aumid);
-    if (aumidById.size > 100) aumidById.delete(aumidById.keys().next().value);
-    const { aumid: _omit, ...safe } = n; // the renderer never needs the raw app id
-    send("notif:new", safe);
-  });
+notifs.on("notification", (n) => {
+  aumidById.set(n.id, n.aumid);
+
+  if (aumidById.size > 100) {
+    aumidById.delete(aumidById.keys().next().value);
+  }
+
+  const { aumid: _omit, ...safe } = n;
+
+  // Display immediately. Do not wait for PowerShell or icon resolution.
+  send("notif:new", safe);
+
+  // Resolve the original application icon in the background.
+  getNotificationIcon(n.aumid)
+    .then((iconDataUrl) => {
+      if (!iconDataUrl) return;
+
+      send("notif:icon", {
+        id: n.id,
+        iconDataUrl
+      });
+    })
+    .catch((error) => {
+      console.warn("[VYRA ICON]", error.message);
+    });
+});
   notifs.on("end", (id) => send("notif:end", id));
   notifs.on("status", (st) => send("notif:status", st));
   notifs.start();
@@ -370,7 +523,9 @@ app.whenReady().then(() => {
 app.on("second-instance", () => send("island:toggle"));
 
 app.on("before-quit", () => {
+  disposeUpdater();
   globalShortcut.unregisterAll();
+
   if (powerTimer) clearInterval(powerTimer);
   if (media) media.dispose();
   if (wallpaper) wallpaper.dispose();
@@ -382,3 +537,5 @@ app.on("before-quit", () => {
 
 // A tray app: closing windows must not quit it.
 app.on("window-all-closed", () => {});
+
+

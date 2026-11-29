@@ -9,6 +9,8 @@ const on = (channel, cb) => {
 };
 
 contextBridge.exposeInMainWorld("vyra", {
+  checkForUpdates: () => ipcRenderer.invoke("updates:check"),
+onUpdateStatus: (cb) => on("update:status", cb),
   getSettings: () => ipcRenderer.invoke("settings:get"),
   setSettings: (patch) => ipcRenderer.invoke("settings:set", patch),
   mediaCommand: (cmd) => ipcRenderer.invoke("media:command", cmd),
@@ -24,6 +26,7 @@ contextBridge.exposeInMainWorld("vyra", {
   onPower: (cb) => on("power:update", cb),
   setFocusable: (v) => ipcRenderer.send("island:focusable", v === true),
   onNotification: (cb) => on("notif:new", cb),
+  onNotificationIcon: (cb) => on("notif:icon", cb),
   onNotificationEnd: (cb) => on("notif:end", cb),
   onNotifStatus: (cb) => on("notif:status", cb),
   onCalendar: (cb) => on("calendar:update", cb),
