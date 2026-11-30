@@ -1,201 +1,192 @@
- <div align="center">
-
-<!-- ANIMATED HERO -->
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=230&color=0:050816,35:101B3D,70:075985,100:06B6D4&text=VYRA&fontColor=FFFFFF&fontSize=90&fontAlignY=42&desc=THE%20DYNAMIC%20ISLAND%20FOR%20WINDOWS&descAlignY=64&animation=fadeIn&stroke=38BDF8&strokeWidth=1" />
-
-<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=500&size=19&duration=2800&pause=900&color=67E8F9&center=true&vCenter=true&width=650&lines=A+little+island.+A+smarter+Windows+experience.;Your+desktop%2C+reimagined.;Beautiful+interactions.+Useful+intelligence.;Meet+VYRA." alt="Animated typing introduction" />
-
-<br/>
-
-**A smarter layer for your Windows desktop.**
-
-Inspired by the interaction philosophy of Apple's Dynamic Island, VYRA transforms the top edge of Windows 11 into an elegant, context-aware desktop companion.
-
-<br/>
-
-<a href="https://github.com/MrAryanKode/VYRA">
-<img src="https://img.shields.io/badge/PROJECT-VYRA-06B6D4?style=for-the-badge&logo=windows&logoColor=white" />
-</a>
-<img src="https://img.shields.io/badge/VERSION-3.0.0--ALPHA.4-8B5CF6?style=for-the-badge" />
-<img src="https://img.shields.io/badge/PLATFORM-WINDOWS%2011-0EA5E9?style=for-the-badge&logo=windows11&logoColor=white" />
-<img src="https://img.shields.io/badge/LICENSE-MIT-10B981?style=for-the-badge" />
-
-<br/><br/>
-
-<a href="#-experience">Experience</a> •
-<a href="#-features">Features</a> •
-<a href="#-technology">Technology</a> •
-<a href="#-installation">Installation</a> •
-<a href="#-roadmap">Roadmap</a>
-
-<br/>
-
-<img width="100%" src="https://capsule-render.vercel.app/api?type=rect&height=2&color=0:06B6D4,50:8B5CF6,100:06B6D4" />
-
-</div>
-
-## ◈ EXPERIENCE
+# PULSORA
 
 <div align="center">
 
-### Not another widget.
-### A new way to experience your desktop.
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=700&size=42&duration=2500&pause=800&color=8B5CF6&center=true&vCenter=true&width=700&height=80&lines=PULSORA;Your+Desktop%2C+Reimagined.;A+Dynamic+Island+for+Windows." alt="PULSORA animated title" />
+
+### A smarter, more beautiful way to experience Windows.
+
+**An elegant, animated desktop companion inspired by the idea of Dynamic Island — bringing your music, notifications, calls, and system controls together in one intelligent interface.**
+
+<br/>
+
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#)
+[![Electron](https://img.shields.io/badge/Electron-Desktop%20App-47848F?style=for-the-badge&logo=electron&logoColor=white)](#)
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](#)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Powered-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](#)
+[![License](https://img.shields.io/badge/License-See%20Repository-lightgrey?style=for-the-badge)](#)
+
+<br/>
+
+**[Explore Features](#-features) · [Installation](#-getting-started) · [Architecture](#-architecture) · [Roadmap](#-roadmap)**
 
 </div>
 
-VYRA is a Windows desktop application built around one simple idea:
+---
 
-**Your desktop should respond to what you're doing.**
+## ✨ The Experience
 
-Instead of adding another ordinary widget, VYRA creates a compact, intelligent interface that expands when you need it and gets out of your way when you don't.
+PULSORA transforms the traditional desktop experience into something more expressive, interactive, and intuitive.
 
-- Minimal when idle.
-- Informative when something happens.
-- Interactive when you need control.
-- Beautiful throughout.
+Instead of switching between windows to check what's happening, PULSORA brings important desktop activity into a beautifully animated interface.
 
-## ✦ FEATURES
+- 🎵 See what's playing.
+- 🔔 Stay informed about notifications.
+- 📞 Get an interactive interface for incoming calls.
+- ⚡ Access essential system controls.
+- 🎨 Experience adaptive visual styling.
+- 🖥️ Keep everything accessible while working.
 
-<table>
-<tr>
-<td width="50%">
+> **Less interruption. More interaction. A desktop that feels alive.**
 
-### ◉ Dynamic Island
+---
 
-- Compact floating interface
-- Expandable interaction surface
-- Animated state transitions
-- Always-on-top experience
+## 🎬 Features
 
-</td>
-<td width="50%">
+### 01 — Dynamic Island Interface
 
-### ♪ Media Experience
+An intelligent desktop overlay designed to respond to your activity.
 
-- Active media information
-- Album artwork support
-- Music-aware interface
-- Audio-reactive visual feedback
+- Smooth expanding and collapsing animations.
+- Context-aware interface transitions.
+- Animated notification and activity states.
+- Interactive expanded views.
+- Different layouts for different activity types.
 
-</td>
-</tr>
-<tr>
-<td width="50%">
+### 02 — Music & Media Experience
 
-### ◈ Notification Intelligence
+Bring your media experience directly to your desktop.
 
-- Windows notification integration
-- Notification history
-- Duplicate suppression
-- Notification stacking
-- Privacy-conscious message display
+- Currently playing media information.
+- Track and playback state awareness.
+- Music-responsive interface states.
+- Media controls and contextual display.
 
-</td>
-<td width="50%">
+### 03 — Smart Notifications
 
-### ⚡ Quick Tools
+Keep important information visible without constantly switching applications.
 
-- Volume controls
-- Brightness controls
-- Windows Settings shortcuts
-- File Explorer
-- Calculator
-- Snipping Tool
+- Windows notification integration.
+- Notification title and content previews.
+- Application identification.
+- Notification history and duplicate protection.
+- Context-aware notification presentation.
 
-</td>
-</tr>
-<tr>
-<td width="50%">
+### 04 — Incoming Call Experience
 
-### ◷ Calendar
+A dedicated interface for incoming call activity.
 
-- Interactive monthly calendar
-- Event markers
-- Calendar navigation
-- iCal integration
+- Animated call presentation.
+- Call-priority interface behavior.
+- Call events take priority over ordinary notifications.
 
-</td>
-<td width="50%">
+### 05 — System Controls
 
-### ◐ Desktop Awareness
+Essential desktop controls, accessible from one place.
 
-- Battery status
-- Wallpaper-adaptive colors
-- Do Not Disturb
-- Call notification detection
+- Volume controls.
+- Brightness controls.
+- Battery information.
+- Quick system interactions.
 
-</td>
-</tr>
-</table>
+### 06 — Adaptive Visual Intelligence
 
-## ◈ THE VISUAL PHILOSOPHY
+PULSORA is designed to feel at home with your desktop.
 
-<div align="center">
+- Wallpaper-aware color adaptation.
+- Dynamic color palettes.
+- Dark, glass-inspired visual language.
+- Smooth transitions and motion effects.
 
-**LIQUID GLASS · MINIMALISM · MOTION · INTELLIGENCE**
+### 07 — Calendar & Productivity
 
-<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&size=17&duration=2400&pause=700&color=A78BFA&center=true&vCenter=true&width=520&lines=Every+pixel+has+a+purpose.;Every+transition+has+a+reason.;Every+interaction+should+feel+natural." />
+Useful information without unnecessary clutter.
 
-</div>
+- Calendar interface.
+- Event-oriented views.
+- Quick access to relevant information.
 
-VYRA aims to combine:
+---
 
-- A dark, elegant visual language.
-- Smooth and meaningful motion.
-- Context-aware information.
-- A compact desktop footprint.
-- Native Windows utility integrations.
-
-## ⚙ TECHNOLOGY
+## 💎 Designed to Feel Different
 
 <div align="center">
 
-<img src="https://skillicons.dev/icons?i=electron,react,ts,js,vite,nodejs,html,css,powershell&theme=dark" />
-
-<br/><br/>
-
-| Layer | Technology |
+| Experience | PULSORA |
 |:---|:---|
-| Desktop runtime | Electron |
-| User interface | React |
-| Language | TypeScript |
-| Build system | Vite |
-| Animation | Framer Motion |
-| Windows integration | PowerShell and Electron IPC |
-| Testing | Node.js test runner and TypeScript |
+| Interface | Dynamic desktop overlay |
+| Visual language | Dark Liquid Glass |
+| Motion | Smooth, spring-based transitions |
+| Interaction | Context-aware |
+| Media | Playback-aware |
+| Notifications | Windows integration |
+| Customization | Adaptive color experience |
+| Platform | Windows 10 / Windows 11 |
 
 </div>
 
-## ⌘ ARCHITECTURE
+---
+
+## 🧠 How It Works
+
+PULSORA combines a modern frontend with native desktop capabilities.
 
 ```mermaid
 flowchart TD
-    A["VYRA Desktop Application"] --> B["Electron Main Process"]
-    A --> C["React User Interface"]
-
-    C --> D["Framer Motion"]
-    C --> E["Preload Bridge"]
-
-    E --> F["Secure IPC"]
-    F --> B
-
-    B --> G["Windows Integrations"]
-    B --> H["Media Service"]
-    B --> I["Notification Service"]
-    B --> J["Calendar Service"]
-    B --> K["Settings and Wallpaper"]
-
-    G --> L["Windows 11"]
+    A["Windows Operating System"] --> B["Electron Main Process"]
+    B --> C["Native System Services"]
+    C --> D["Media Detection"]
+    C --> E["Notification Monitoring"]
+    C --> F["Power & System Controls"]
+    C --> G["Calendar Services"]
+    D --> H["Application State"]
+    E --> H
+    F --> H
+    G --> H
+    H --> I["React Interface"]
+    I --> J["Framer Motion Animations"]
+    J --> K["PULSORA Dynamic Island"]
 ```
 
-## 🚀 INSTALLATION
+### Architecture Overview
 
-### Requirements
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Desktop runtime | Electron | Native desktop integration |
+| User interface | React | Component-based interface |
+| Language | TypeScript | Type-safe application logic |
+| Styling | CSS | Visual system and glass effects |
+| Animations | Framer Motion | Interface transitions and motion |
+| Build system | Vite | Frontend development and production builds |
+| Testing | Node.js Test Runner | Automated application tests |
 
-- Windows 11
-- Node.js 20 or newer
-- npm
-- Git
+---
+
+## 🛠️ Tech Stack
+
+<div align="center">
+
+![Electron](https://img.shields.io/badge/Electron-47848F?style=flat-square&logo=electron&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=flat-square&logo=framer&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
+
+</div>
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+Install the following before starting development:
+
+- Windows 10 or Windows 11.
+- Node.js and npm.
+- Git.
 
 ### 1. Clone the repository
 
@@ -203,7 +194,7 @@ flowchart TD
 git clone https://github.com/MrAryanKode/VYRA.git
 ```
 
-### 2. Enter the project
+### 2. Enter the project directory
 
 ```bash
 cd VYRA
@@ -215,90 +206,119 @@ cd VYRA
 npm install
 ```
 
-### 4. Start development
+### 4. Start the development environment
 
 ```bash
 npm run dev
 ```
 
-### 5. Build the application
+### 5. Build for production
 
 ```bash
 npm run build
 ```
 
-### 6. Run tests
+---
+
+## 🧪 Quality & Testing
+
+PULSORA includes automated tests and TypeScript checks.
+
+Run type checking:
+
+```bash
+npm run typecheck
+```
+
+Run tests:
 
 ```bash
 npm test
 ```
 
-### 7. Start the production application
+Build the production frontend:
 
 ```bash
-npm start
+npm run build
 ```
 
-## ⌨ KEYBOARD SHORTCUTS
+---
 
-| Shortcut | Action |
-|:---|:---|
-| `Ctrl + Alt + V` | Toggle VYRA |
+## 📁 Project Structure
 
-## 🗺 ROADMAP
+```text
+PULSORA/
+│
+├── assets/
+│
+├── electron/
+│   ├── helpers/
+│   ├── services/
+│   ├── main.js
+│   └── preload.js
+│
+├── src/
+│   ├── island/
+│   │   ├── Cards.tsx
+│   │   ├── Island.tsx
+│   │   └── Views.tsx
+│   │
+│   ├── styles.css
+│   └── types.ts
+│
+├── tests/
+│
+├── electron-builder.store.yml
+├── package.json
+├── package-lock.json
+└── vite.config.ts
+```
 
-VYRA is under active development. The roadmap separates implemented functionality from planned improvements.
+---
 
-- [x] Electron desktop foundation
-- [x] Dynamic Island interface
-- [x] Expandable interface
-- [x] Media information integration
-- [x] Notification integration
-- [x] Notification history
-- [x] Battery information
+## 🗺️ Roadmap
+
+PULSORA is an evolving desktop experience.
+
+- [x] Dynamic Island foundation
+- [x] Animated interface transitions
+- [x] Media activity integration
+- [x] Windows notification integration
+- [x] Adaptive color palettes
 - [x] Calendar interface
-- [x] Quick tools
-- [x] Wallpaper-adaptive colors
-- [ ] Download progress integration
-- [ ] Drag-to-reposition and pinning
-- [ ] Advanced auto-hide behavior
-- [ ] Deeper Windows integration
-- [ ] Publicly distributed signed installer
+- [x] System control integration
+- [x] Automated test suite
+- [x] Microsoft Store package preparation
+- [ ] Microsoft Store certification and publication
+- [ ] Further customization options
+- [ ] More desktop integrations
+- [ ] Continued performance and animation improvements
 
-## 🔒 PRIVACY & SECURITY
+*Roadmap items may evolve as development progresses.*
 
-VYRA is designed as a local desktop application.
+---
 
-- No account is required for core functionality.
-- Application settings are stored locally.
-- Notification handling uses Windows notification data.
-- Sensitive notification content can be hidden.
-- Electron IPC is used to separate renderer and main-process responsibilities.
+## 🏪 Microsoft Store
 
-Some Windows integrations depend on operating-system behavior and permissions. See the source code for implementation details and limitations.
+PULSORA has a Microsoft Store submission prepared under its Store identity.
 
-## 🧪 PROJECT STATUS
+**Store ID:** `9P3J46830L1L`
 
-<div align="center">
+The submission is subject to Microsoft's certification and publication process.
 
-<img src="https://img.shields.io/badge/STATUS-ACTIVE%20DEVELOPMENT-06B6D4?style=for-the-badge&logo=github" />
-<img src="https://img.shields.io/badge/RELEASE-PRE--RELEASE-8B5CF6?style=for-the-badge" />
+---
 
-**VYRA 3.0.0-alpha.4**
+## 🤝 Contributing
 
-</div>
+Contributions, ideas, bug reports, and suggestions are welcome.
 
-VYRA is currently an alpha project. Some integrations and distribution features are still being developed. Not every planned feature is available in the current release.
-
-## 🤝 CONTRIBUTING
-
-Contributions, bug reports, ideas, and improvements are welcome.
+If you have an idea that could make PULSORA better:
 
 1. Fork the repository.
 2. Create a feature branch.
 3. Make your changes.
-4. Test your implementation.
-5. Open a pull request.
+4. Test your changes.
+5. Open a pull request with a clear description.
 
 ```bash
 git checkout -b feature/your-feature
@@ -307,26 +327,46 @@ git commit -m "feat: add your feature"
 git push origin feature/your-feature
 ```
 
-## ◈ THE VISION
+---
+
+## 🐛 Issues & Feedback
+
+Found a bug or have an idea?
+
+Please open an issue in the repository:
+
+**[Report an issue](https://github.com/MrAryanKode/VYRA/issues)**
+
+Include:
+- Windows version.
+- Steps to reproduce.
+- Expected behavior.
+- Actual behavior.
+- Screenshots or logs, when relevant.
+
+---
+
+## 📜 License
+
+Please refer to the repository's license file for the applicable licensing terms.
+
+---
 
 <div align="center">
 
-### Windows deserves a better interaction layer.
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=600&size=24&duration=3000&pause=1000&color=8B5CF6&center=true&vCenter=true&width=600&height=45&lines=Your+desktop.+Your+flow.;Make+every+interaction+count.;Welcome+to+PULSORA." alt="PULSORA closing animation" />
 
-VYRA is an experiment in making everyday desktop interactions feel more natural, intelligent, and beautiful.
+### PULSORA
 
-**Small interface. Big possibilities.**
+**Your Desktop. Reimagined.**
+
+Built with passion by [Aryan Gupta](https://github.com/MrAryanKode).
 
 <br/>
 
-<a href="https://github.com/MrAryanKode/VYRA">
-<img src="https://img.shields.io/badge/EXPLORE%20VYRA-06B6D4?style=for-the-badge&logo=github&logoColor=white" />
-</a>
+[![GitHub](https://img.shields.io/badge/GitHub-MrAryanKode-181717?style=for-the-badge&logo=github)](https://github.com/MrAryanKode)
+[![Repository](https://img.shields.io/badge/Explore-PULSORA-8B5CF6?style=for-the-badge&logo=github)](https://github.com/MrAryanKode/VYRA)
 
-<br/><br/>
-
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=130&section=footer&color=0:06B6D4,50:101B3D,100:050816" />
-
-<sub>Designed and developed with curiosity by <a href="https://github.com/MrAryanKode">Aryan Gupta</a>.</sub>
+<sub>Made for a more beautiful Windows experience. ✦</sub>
 
 </div>
