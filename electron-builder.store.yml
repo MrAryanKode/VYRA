@@ -1,0 +1,25 @@
+
+appId: AryanRajendraGupta.PULSORA
+productName: PULSORA
+artifactName: PULSORA-${version}-Store.${ext}
+
+directories:
+  output: release-store
+
+files:
+  - dist/**
+  - electron/**
+  - assets/**
+  - package.json
+
+asarUnpack:
+  - electron/helpers/**
+
+win:
+  target:
+    - target: dir
+      arch:
+        - x64
+  icon: assets/icon.png
+extraMetadata:
+  distribution: microsoft-store

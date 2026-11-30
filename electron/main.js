@@ -1,4 +1,6 @@
 ﻿"use strict";
+const IS_STORE_BUILD =
+  require("../package.json").distribution === "microsoft-store";
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
@@ -303,7 +305,7 @@ function startPowerWatcher() {
 function registerIpc() {
   ipcMain.handle("updates:check", (e) => {
   if (!fromUs(e)) return null;
-  return checkForUpdates();
+  return IS_STORE_BUILD ? null : checkForUpdates();
 });
   ipcMain.handle("settings:get", (e) => (fromUs(e) ? settings.get() : null));
   ipcMain.handle("settings:set", (e, patch) => {
@@ -315,22 +317,59 @@ function registerIpc() {
     if (next.calendarUrl !== before.calendarUrl) calendar.setUrl(next.calendarUrl);
     return next;
   });
+
   ipcMain.handle("media:command", (e, cmd) => {
-    if (fromUs(e) && typeof cmd === "string") media.command(cmd);
+    if (!fromUs(e) || !media || typeof cmd !== "string") {
+      return false;
+    }
+
+    const standardCommands = new Set([
+      "toggle",
+      "play",
+      "pause",
+      "next",
+      "prev"
+    ]);
+
+    const isSeekCommand = /^seek:\d+$/.test(cmd);
+
+    if (isSeekCommand) {
+      const position = Number(cmd.slice(5));
+
+      if (!Number.isSafeInteger(position) || position < 0) {
+        return false;
+      }
+    } else if (!standardCommands.has(cmd)) {
+      return false;
+    }
+
+    return media.command(cmd);
   });
+
   ipcMain.handle("media:get", (e) => (fromUs(e) && media ? media.last : null));
-  ipcMain.handle("notif:history", (e) => {
+  ipcMain.handle("notif:history", async (e) => {
   if (!fromUs(e) || !notifs) return [];
 
   const history = notifs.history || [];
 
-  for (const item of history) {
-    if (item.id && item.aumid) {
-      aumidById.set(String(item.id), item.aumid);
-    }
-  }
+  return Promise.all(
+    history.map(async (item) => {
+      if (item.id && item.aumid) {
+        aumidById.set(String(item.id), item.aumid);
+      }
 
-  return history.map(({ aumid, ...safe }) => safe);
+      const iconDataUrl =
+        item.iconDataUrl ||
+        (item.aumid ? await getNotificationIcon(item.aumid) : null);
+
+      const { aumid, ...safe } = item;
+
+      return {
+        ...safe,
+        iconDataUrl
+      };
+    })
+  );
 });
   ipcMain.handle("calendar:get", (e) => (fromUs(e) && calendar ? { events: calendar.agenda, status: calendar.status } : null));
   ipcMain.handle("app:open", (e, id) => {
@@ -394,7 +433,7 @@ function registerAudioLoopback() {
 app.whenReady().then(() => {
   settings = new SettingsStore();
   createWindow();
-  initializeUpdater(send);
+  if (!IS_STORE_BUILD) initializeUpdater(send);
   registerAudioLoopback();
   startPowerWatcher();
   registerIpc();

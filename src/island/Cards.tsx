@@ -114,10 +114,23 @@ interface CardProps {
   onDismiss: () => void;
 }
 
+
 const shown = (c: AppNotification, hide: boolean) =>
   hide && (c.category === "message" || c.category === "email")
     ? "Content hidden"
     : c.body;
+
+function missedCallType(card: AppNotification): string | null {
+  const text = `${card.title ?? ""} ${card.body ?? ""}`;
+
+  if (!/\bmissed\b/i.test(text) || !/\bcall\b/i.test(text)) {
+    return null;
+  }
+
+  if (/\bvideo\b/i.test(text)) return "MISSED VIDEO CALL";
+  if (/\bvoice\b/i.test(text)) return "MISSED VOICE CALL";
+  return "MISSED CALL";
+}
 
 export function NotificationView({
   card,
@@ -127,13 +140,66 @@ export function NotificationView({
   onOpen,
   onDismiss
 }: CardProps) {
+  const missed = missedCallType(card);
+
+  if (missed) {
+    return (
+      <div className="notif missed-notif" onClick={onDismiss}>
+        <div className="missed-icon-wrap">
+          <AppChip
+            app={card.app}
+            category={card.category}
+            size={54}
+            iconDataUrl={card.iconDataUrl}
+          />
+          <span className="missed-phone-badge">
+            <Phone width={13} height={13} />
+          </span>
+        </div>
+
+        <div className="ncol missed-copy">
+          <div className="nmeta missed-meta">
+            <span>{card.app}</span>
+            <span className="mono">{time(card.arrivedAt)}</span>
+            {stacked > 0 && <b className="badge">+{stacked}</b>}
+          </div>
+
+          <div className="missed-label">
+            <Phone width={12} height={12} />
+            <span>{missed}</span>
+          </div>
+
+          <div className="ntitle missed-title">{card.app}</div>
+
+          {card.body && (
+            <div className="nbody missed-body">
+              {shown(card, hide)}
+            </div>
+          )}
+        </div>
+
+        {canOpen && (
+          <button
+            className="pillbtn missed-open"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+          >
+            Open app
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="notif" onClick={onDismiss}>
       <AppChip
-  app={card.app}
-  category={card.category}
-  iconDataUrl={card.iconDataUrl}
-/>
+        app={card.app}
+        category={card.category}
+        iconDataUrl={card.iconDataUrl}
+      />
 
       <div className="ncol">
         <div className="nmeta">
@@ -254,10 +320,11 @@ function NotificationHistory({
               title={`Open ${item.app}`}
             >
               <AppChip
-                app={item.app}
-                category={item.category}
-                size={30}
-              />
+  app={item.app}
+  category={item.category}
+  size={34}
+  iconDataUrl={item.iconDataUrl}
+/>
 
               <div className="notification-item-copy">
                 <div className="notification-item-meta">

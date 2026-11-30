@@ -1,3 +1,4 @@
+
 export type PlaybackStatus = "playing" | "paused" | "stopped";
 
 /** Real data from Windows Global System Media Transport Controls. Nothing here is invented. */
@@ -29,14 +30,28 @@ export type UpdateStatus =
 export type MediaMessage =
   | { type: "none" }
   | { type: "unavailable"; reason: string }
-  | (Omit<MediaSnapshot, "thumb" | "receivedAt"> & { type: "session"; thumb?: string | null });
+  | (Omit<MediaSnapshot, "thumb" | "receivedAt"> & {
+      type: "session";
+      thumb?: string | null;
+    });
 
 export type MediaCommand = "toggle" | "play" | "pause" | "next" | "prev";
 
 export type ThemeMode = "auto" | "manual";
-export type AccentPreset = "arctic" | "violet" | "emerald" | "amber" | "rose" | "graphite";
+export type AccentPreset =
+  | "arctic"
+  | "violet"
+  | "emerald"
+  | "amber"
+  | "rose"
+  | "graphite";
 
-export type NotifCategory = "message" | "email" | "call" | "reminder" | "system";
+export type NotifCategory =
+  | "message"
+  | "email"
+  | "call"
+  | "reminder"
+  | "system";
 
 /** A real Windows toast (or a calendar/battery card built from real data). */
 export interface AppNotification {
@@ -64,7 +79,7 @@ export interface CalendarState {
 }
 
 export interface Settings {
-  glass: number; // 0..100
+  glass: number;
   themeMode: ThemeMode;
   manualAccent: AccentPreset;
   startWithWindows: boolean;
@@ -74,35 +89,68 @@ export interface Settings {
   calendarUrl: string;
 }
 
-export type SystemAction = "volumeUp" | "volumeDown" | "brightnessUp" | "brightnessDown" | "openSettings" | "changeWallpaper" | "openExplorer" | "openCalculator" | "openSnippingTool";
-export interface SystemSnapshot { brightness: number | null; }
-export interface PowerStatus { percent: number; charging: boolean; pluggedIn: boolean; changed?: boolean; timestamp?: number; }
+export type SystemAction =
+  | "volumeUp"
+  | "volumeDown"
+  | "brightnessUp"
+  | "brightnessDown"
+  | "openSettings"
+  | "changeWallpaper"
+  | "openExplorer"
+  | "openCalculator"
+  | "openSnippingTool";
+
+export interface SystemSnapshot {
+  brightness: number | null;
+}
+
+export interface PowerStatus {
+  percent: number;
+  charging: boolean;
+  pluggedIn: boolean;
+  changed?: boolean;
+  timestamp?: number;
+}
 
 export interface VyraApi {
   checkForUpdates(): Promise<unknown>;
-onUpdateStatus(cb: (status: UpdateStatus) => void): () => void;
+  onUpdateStatus(cb: (status: UpdateStatus) => void): () => void;
+
   getSettings(): Promise<Settings>;
   setSettings(patch: Partial<Settings>): Promise<Settings>;
+
   mediaCommand(cmd: MediaCommand): Promise<void>;
+  /** Seek to a position in the current track, in milliseconds. */
+  seekMedia(positionMs: number): Promise<boolean>;
+
   getWallpaper(): Promise<string | null>;
   getMedia(): Promise<MediaMessage | null>;
+
   getNotifications(): Promise<AppNotification[]>;
   getCalendar(): Promise<CalendarState | null>;
+
   openApp(id: string): Promise<void>;
-  systemAction(action: SystemAction): Promise<{ ok: boolean; message?: string }>;
+  systemAction(
+    action: SystemAction
+  ): Promise<{ ok: boolean; message?: string }>;
+
   getSystemSnapshot(): Promise<SystemSnapshot>;
   getPowerStatus(): Promise<PowerStatus | null>;
   onPower(cb: (p: PowerStatus) => void): () => void;
+
   setFocusable(focusable: boolean): void;
   onNotification(cb: (n: AppNotification) => void): () => void;
-  onNotificationIcon(cb: (data: {
-  id: string;
-  iconDataUrl: string;
-}) => void): () => void;
+
+  onNotificationIcon(
+    cb: (data: { id: string; iconDataUrl: string }) => void
+  ): () => void;
+
   onNotificationEnd(cb: (id: string) => void): () => void;
   onNotifStatus(cb: (s: { ok: boolean; reason?: string }) => void): () => void;
+
   onCalendar(cb: (s: CalendarState) => void): () => void;
   onCalendarAlert(cb: (e: CalendarEvent) => void): () => void;
+
   setInteractive(interactive: boolean): void;
   onMedia(cb: (m: MediaMessage) => void): () => void;
   onWallpaper(cb: (dataUrl: string | null) => void): () => void;

@@ -5,7 +5,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
-const { parseToast, appName, categorize } = require("./toast");
+const {
+  parseToast,
+  appName,
+  categorize,
+  getCallDetails
+} = require("./toast");
 
 const FILETIME_EPOCH_MS = 11644473600000;
 const FRESH_MS = 90_000;
@@ -13,6 +18,7 @@ const HISTORY_MAX = 30;
 
 const WATCH_DEBOUNCE_MS = 50;
 const SAFETY_SCAN_MS = 2000;
+const DUPLICATE_WINDOW_MS = 8000;
 
 const wpnDir = () =>
   path.join(
@@ -91,23 +97,26 @@ function readRows(dir, tmpRoot = os.tmpdir()) {
         ON h.RecordId = n.HandlerId
       WHERE n.Type = 'toast'
       ORDER BY n.Id DESC
-      LIMIT 60
+      LIMIT 250
     `).all();
 
     return rows.map((r) => ({
       id: Number(r.id),
+
       payload:
         r.payload == null
           ? ""
           : Buffer.from(r.payload)
               .toString("utf8")
               .replace(/^\uFEFF/, ""),
+
       arrivedAt:
         r.arrival > 0
           ? Math.round(
               Number(r.arrival) - FILETIME_EPOCH_MS
             )
           : Date.now(),
+
       aumid:
         typeof r.aumid === "string"
           ? r.aumid
@@ -132,33 +141,32 @@ function readRows(dir, tmpRoot = os.tmpdir()) {
 function toNotification(row) {
   const t = parseToast(row.payload);
 
-  if (!t.title && !t.body) {
-    return null;
-  }
+  if (!t.title && !t.body) return null;
 
   const app = appName(row.aumid || "");
+  const category = categorize(app, t.scenario, t.title, t.body);
+  const call = getCallDetails(t.title, t.body);
 
   return {
     id: String(row.id),
     aumid: row.aumid,
     app,
-    title: t.title.slice(0, 160),
-    body: t.body.slice(0, 400),
-    category: categorize(
-      app,
-      t.scenario,
-      t.title,
-      t.body
-    ),
+    title: (call?.caller || t.title).slice(0, 160),
+    body: (call?.label || t.body).slice(0, 400),
+    category,
     arrivedAt: row.arrivedAt
   };
 }
-
 /**
  * Windows notification database watcher.
  *
  * fs.watch is the primary trigger.
  * A 2-second safety scan catches missed filesystem events.
+ *
+ * IMPORTANT:
+ * Windows notification history does not provide reliable live
+ * call state. A notification disappearing from the database
+ * does not prove that a call has ended.
  */
 class NotificationService extends EventEmitter {
   constructor({ log = () => {}, dir = wpnDir() } = {}) {
@@ -171,7 +179,12 @@ class NotificationService extends EventEmitter {
     this.baselined = false;
 
     this.history = [];
+
+    // Tracks incoming-call notification IDs.
+    // These are not removed merely because a row disappears.
     this.activeCalls = new Set();
+
+    // Duplicate notification protection.
     this.recent = new Map();
 
     this.watcher = null;
@@ -195,9 +208,7 @@ class NotificationService extends EventEmitter {
       return;
     }
 
-    // Register the watcher BEFORE the initial scan.
-    // This prevents a notification arriving during startup
-    // from being missed between baseline and watcher setup.
+    // Register watcher BEFORE the initial scan.
     try {
       this.watcher = fs.watch(
         this.dir,
@@ -227,10 +238,11 @@ class NotificationService extends EventEmitter {
       this.log(`watch failed: ${err.message}`);
     }
 
-    // Initial scan establishes the baseline.
+    // Initial scan establishes the baseline and restores
+    // recent notification history.
     this.scan();
 
-    // Safety fallback for missed Windows filesystem events.
+    // Safety fallback for missed filesystem events.
     this.safety = setInterval(
       () => this.scan(),
       SAFETY_SCAN_MS
@@ -280,42 +292,163 @@ class NotificationService extends EventEmitter {
     this.handle(rows);
   }
 
-  handle(rows) {
-    const present = new Set(
-      rows.map((r) => String(r.id))
+  /**
+   * Creates a stable key for duplicate detection.
+   */
+  notificationKey(n) {
+    return `${n.app}|${n.title}|${n.body}`;
+  }
+
+  /**
+   * Removes expired duplicate records.
+   */
+  pruneRecent(now = Date.now()) {
+    for (const [key, timestamp] of this.recent) {
+      if (now - timestamp > 60_000) {
+        this.recent.delete(key);
+      }
+    }
+
+    if (this.recent.size > 200) {
+      this.recent.clear();
+    }
+  }
+
+  /**
+   * Adds a notification to history and emits it.
+   */
+  rememberAndEmit(n) {
+    const now = Date.now();
+    const key = this.notificationKey(n);
+    const seen = this.recent.get(key);
+
+    if (
+      seen &&
+      now - seen < DUPLICATE_WINDOW_MS
+    ) {
+      return false;
+    }
+
+    this.recent.set(key, now);
+    this.pruneRecent(now);
+
+    this.history.unshift(n);
+
+    this.history.length = Math.min(
+      this.history.length,
+      HISTORY_MAX
     );
 
+    if (n.category === "call") {
+      this.activeCalls.add(n.id);
+    }
+
+    this.log(
+      `notification ${n.id} ${n.app} [${n.category}]`
+    );
+
+    this.emit("notification", n);
+
+    return true;
+  }
+
+  /**
+   * Restores recent notifications when VYRA starts.
+   *
+   * Recent notifications populate history.
+   * Recent incoming calls are also emitted so the island
+   * can display them after startup.
+   *
+   * Old notifications are not replayed.
+   */
+  restoreStartupHistory(rows) {
+    const now = Date.now();
+
+    const recentRows = rows
+      .filter((r) => {
+        const age = now - r.arrivedAt;
+
+        return age >= 0 && age <= FRESH_MS;
+      })
+      .sort((a, b) => b.arrivedAt - a.arrivedAt);
+
+    const restored = [];
+
+    for (const row of recentRows) {
+      const n = toNotification(row);
+
+      if (!n) continue;
+
+      restored.push(n);
+
+      // Remember restored entries to avoid immediately
+      // displaying duplicates during the next scan.
+      this.recent.set(
+        this.notificationKey(n),
+        now
+      );
+
+      if (n.category === "call") {
+        this.activeCalls.add(n.id);
+      }
+    }
+
+    this.history = restored.slice(0, HISTORY_MAX);
+
+    // Emit only recent incoming calls.
+    // Ordinary notifications are restored in history
+    // without replaying their animations.
+    for (const n of [...restored].reverse()) {
+      if (n.category === "call") {
+        this.log(
+          `restored incoming call ${n.id} ${n.app}`
+        );
+
+        this.emit("notification", n);
+      }
+    }
+
+    this.pruneRecent(now);
+  }
+
+  handle(rows) {
+    if (!Array.isArray(rows)) return;
+
+    // First scan: establish baseline and restore recent history.
     if (!this.baselined) {
       this.lastId = rows.reduce(
-        (m, r) => Math.max(m, r.id),
+        (m, r) => Math.max(m, Number(r.id) || 0),
         0
       );
 
       this.baselined = true;
+
+      this.restoreStartupHistory(rows);
+
+      this.log(
+        `notification baseline established (${rows.length} rows)`
+      );
+
       return;
     }
 
-    // Detect removed incoming-call notifications.
-    for (const id of [...this.activeCalls]) {
-      if (!present.has(id)) {
-        this.activeCalls.delete(id);
-        this.emit("end", id);
-      }
-    }
+    // Do NOT infer call termination from missing database rows.
+    // The query is limited to recent entries and Windows does
+    // not expose reliable call-state information here.
 
     const fresh = rows
-      .filter((r) => r.id > this.lastId)
+      .filter((r) => Number(r.id) > this.lastId)
       .sort((a, b) => a.id - b.id);
 
     for (const row of fresh) {
       this.lastId = Math.max(
         this.lastId,
-        row.id
+        Number(row.id) || 0
       );
 
-      if (
-        Date.now() - row.arrivedAt > FRESH_MS
-      ) {
+      const age = Date.now() - row.arrivedAt;
+
+      if (age < 0 || age > FRESH_MS) {
         continue;
       }
 
@@ -323,39 +456,10 @@ class NotificationService extends EventEmitter {
 
       if (!n) continue;
 
-      const key =
-        `${n.app}|${n.title}|${n.body}`;
-
-      const now = Date.now();
-      const seen = this.recent.get(key);
-
-      this.recent.set(key, now);
-
-      if (seen && now - seen < 8000) {
-        continue;
-      }
-
-      if (this.recent.size > 200) {
-        this.recent.clear();
-      }
-
-      this.history.unshift(n);
-
-      this.history.length = Math.min(
-        this.history.length,
-        HISTORY_MAX
-      );
-
-      if (n.category === "call") {
-        this.activeCalls.add(n.id);
-      }
-
-      this.log(
-        `notification ${n.id} ${n.app} [${n.category}]`
-      );
-
-      this.emit("notification", n);
+      this.rememberAndEmit(n);
     }
+
+    this.pruneRecent();
   }
 
   dispose() {
@@ -365,7 +469,9 @@ class NotificationService extends EventEmitter {
     clearInterval(this.safety);
 
     if (this.watcher) {
-      this.watcher.close();
+      try {
+        this.watcher.close();
+      } catch {}
     }
 
     this.watcher = null;
@@ -380,3 +486,4 @@ module.exports = {
   toNotification,
   wpnDir
 };
+void 0;

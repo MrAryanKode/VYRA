@@ -9,3 +9,22 @@ release/
 .DS_Store
 Thumbs.db
 .test-out/
+# Electron build outputs
+release-store/
+store-build/
+store-build-final/
+
+# Microsoft Store generated packages
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+
+# Development signing certificates
+*.pfx
+*.p12
+*.cer
+
+# Temporary generated files
+s.html
+s_files/
