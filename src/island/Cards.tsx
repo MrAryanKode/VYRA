@@ -114,23 +114,10 @@ interface CardProps {
   onDismiss: () => void;
 }
 
-
 const shown = (c: AppNotification, hide: boolean) =>
   hide && (c.category === "message" || c.category === "email")
     ? "Content hidden"
     : c.body;
-
-function missedCallType(card: AppNotification): string | null {
-  const text = `${card.title ?? ""} ${card.body ?? ""}`;
-
-  if (!/\bmissed\b/i.test(text) || !/\bcall\b/i.test(text)) {
-    return null;
-  }
-
-  if (/\bvideo\b/i.test(text)) return "MISSED VIDEO CALL";
-  if (/\bvoice\b/i.test(text)) return "MISSED VOICE CALL";
-  return "MISSED CALL";
-}
 
 export function NotificationView({
   card,
@@ -140,66 +127,13 @@ export function NotificationView({
   onOpen,
   onDismiss
 }: CardProps) {
-  const missed = missedCallType(card);
-
-  if (missed) {
-    return (
-      <div className="notif missed-notif" onClick={onDismiss}>
-        <div className="missed-icon-wrap">
-          <AppChip
-            app={card.app}
-            category={card.category}
-            size={54}
-            iconDataUrl={card.iconDataUrl}
-          />
-          <span className="missed-phone-badge">
-            <Phone width={13} height={13} />
-          </span>
-        </div>
-
-        <div className="ncol missed-copy">
-          <div className="nmeta missed-meta">
-            <span>{card.app}</span>
-            <span className="mono">{time(card.arrivedAt)}</span>
-            {stacked > 0 && <b className="badge">+{stacked}</b>}
-          </div>
-
-          <div className="missed-label">
-            <Phone width={12} height={12} />
-            <span>{missed}</span>
-          </div>
-
-          <div className="ntitle missed-title">{card.app}</div>
-
-          {card.body && (
-            <div className="nbody missed-body">
-              {shown(card, hide)}
-            </div>
-          )}
-        </div>
-
-        {canOpen && (
-          <button
-            className="pillbtn missed-open"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen();
-            }}
-          >
-            Open app
-          </button>
-        )}
-      </div>
-    );
-  }
-
   return (
     <div className="notif" onClick={onDismiss}>
       <AppChip
-        app={card.app}
-        category={card.category}
-        iconDataUrl={card.iconDataUrl}
-      />
+  app={card.app}
+  category={card.category}
+  iconDataUrl={card.iconDataUrl}
+/>
 
       <div className="ncol">
         <div className="nmeta">
@@ -292,74 +226,147 @@ interface AgendaProps {
 function NotificationHistory({
   history,
   hideContent,
-  issue
+  issue,
+  dnd,
+  onToggleDnd
 }: {
   history: AppNotification[];
   hideContent: boolean;
   issue: string | null;
+  dnd: boolean;
+  onToggleDnd: () => void;
 }) {
-  const openNotificationApp = (id: string) => {
-    window.vyra.openApp(id);
-  };
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<"all" | NotifCategory>("all");
+  const [groupByApp, setGroupByApp] = useState(false);
+
+  const filtered = history.filter((item) => {
+    if (category !== "all" && item.category !== category) return false;
+    const searchable = [
+      item.app,
+      item.title,
+      hideContent && (item.category === "message" || item.category === "email")
+        ? ""
+        : item.body
+    ].join(" ").toLocaleLowerCase();
+    return searchable.includes(query.trim().toLocaleLowerCase());
+  });
+
+  const groups: Array<[string, AppNotification[]]> = groupByApp
+    ? Array.from(
+        filtered.reduce((map, item) => {
+          const list = map.get(item.app) ?? [];
+          list.push(item);
+          map.set(item.app, list);
+          return map;
+        }, new Map<string, AppNotification[]>()).entries()
+      )
+    : [["Recent", filtered]];
+
+  const renderItem = (item: AppNotification) => (
+    <button
+      className="notification-item"
+      key={item.id}
+      type="button"
+      onClick={() => void window.vyra.openApp(item.id)}
+      title={`Open ${item.app}`}
+    >
+      <AppChip
+        app={item.app}
+        category={item.category}
+        size={32}
+        iconDataUrl={item.iconDataUrl}
+      />
+      <div className="notification-item-copy">
+        <div className="notification-item-meta">
+          <b>{item.app}</b>
+          <span>{ago(item.arrivedAt)}</span>
+        </div>
+        <div className="notification-item-title">{item.title}</div>
+        {item.body && (
+          <div className="notification-item-body">
+            {hideContent && (item.category === "message" || item.category === "email")
+              ? "Content hidden"
+              : item.body}
+          </div>
+        )}
+      </div>
+      <span className="notification-open-icon">↗</span>
+    </button>
+  );
 
   return (
     <div className="notification-center">
       <div className="notification-center-head">
-        <span>RECENT NOTIFICATIONS</span>
-        <span>{history.length}</span>
+        <span>NOTIFICATION CENTER</span>
+        <div className="notification-center-actions">
+          <span>{filtered.length}/{history.length}</span>
+          <button
+            type="button"
+            className={`focus-chip ${dnd ? "active" : ""}`}
+            onClick={onToggleDnd}
+            aria-pressed={dnd}
+            title="Toggle Focus Mode"
+          >
+            {dnd ? "FOCUS ON" : "FOCUS"}
+          </button>
+        </div>
+      </div>
+
+      <div className="notification-search-row">
+        <input
+          className="notification-search"
+          type="search"
+          value={query}
+          placeholder="Search apps and notifications"
+          aria-label="Search notifications"
+          onFocus={() => window.vyra.setFocusable(true)}
+          onBlur={() => window.vyra.setFocusable(false)}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <button
+          type="button"
+          className={`notification-group-toggle ${groupByApp ? "active" : ""}`}
+          onClick={() => setGroupByApp((value) => !value)}
+          aria-pressed={groupByApp}
+          title={groupByApp ? "Show newest first" : "Group by app"}
+        >
+          {groupByApp ? "Grouped" : "Group"}
+        </button>
+      </div>
+
+      <div className="notification-filters" aria-label="Filter notifications">
+        {(["all", "message", "email", "call", "reminder", "system"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            className={category === value ? "active" : ""}
+            onClick={() => setCategory(value)}
+          >
+            {value === "all" ? "All" : value}
+          </button>
+        ))}
       </div>
 
       <div className="notification-list">
-        {history.length > 0 ? (
-          history.slice(0, 4).map((item) => (
-            <button
-              className="notification-item"
-              key={item.id}
-              type="button"
-              onClick={() => openNotificationApp(item.id)}
-              title={`Open ${item.app}`}
-            >
-              <AppChip
-  app={item.app}
-  category={item.category}
-  size={34}
-  iconDataUrl={item.iconDataUrl}
-/>
-
-              <div className="notification-item-copy">
-                <div className="notification-item-meta">
-                  <b>{item.app}</b>
-                  <span>{ago(item.arrivedAt)}</span>
-                </div>
-
-                <div className="notification-item-title">
-                  {item.title}
-                </div>
-
-                {item.body && (
-                  <div className="notification-item-body">
-                    {hideContent &&
-                    (item.category === "message" ||
-                      item.category === "email")
-                      ? "Content hidden"
-                      : item.body}
-                  </div>
-                )}
-              </div>
-
-              <span className="notification-open-icon">↗</span>
-            </button>
+        {filtered.length ? (
+          groups.map(([app, items]) => (
+            <div className="notification-group" key={app}>
+              {groupByApp && <div className="notification-group-title">{app} <span>{items.length}</span></div>}
+              {items.map(renderItem)}
+            </div>
           ))
         ) : (
           <div className="hintline">
-            {issue ?? "Your new notifications will appear here."}
+            {history.length === 0
+              ? issue ?? "New notifications will appear here."
+              : "No notifications match your search."}
           </div>
         )}
       </div>
     </div>
   );
 }
-
 
 export function AgendaView({
   calendar,
@@ -435,16 +442,6 @@ export function AgendaView({
           </span>
         )}
 
-        <button
-          className={`switch small ${dnd ? "on" : ""}`}
-          role="switch"
-          aria-checked={dnd}
-          aria-label="Do not disturb"
-          title="Do not disturb"
-          onClick={onToggleDnd}
-        >
-          <i />
-        </button>
       </div>
 
       <div className="calendar-month">
@@ -543,6 +540,8 @@ export function AgendaView({
         history={history}
         hideContent={hideContent}
         issue={issue}
+        dnd={dnd}
+        onToggleDnd={onToggleDnd}
       />
     </div>
   );

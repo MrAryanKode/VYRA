@@ -290,7 +290,7 @@ while ($true) {
             }
         }
 
-        $due = ([DateTime]::UtcNow - $lastEmit).TotalMilliseconds -ge 4000
+        $due = ([DateTime]::UtcNow - $lastEmit).TotalMilliseconds -ge 500
 
         if ($force -or $key -ne $lastKey -or $status -ne $lastStatus -or $hasThumb -or $due) {
 

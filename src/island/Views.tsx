@@ -72,7 +72,7 @@ export function MusicCompact({ snap }: { snap: MediaSnapshot }) {
   );
 }
 
-/* Premium media progress with live drag preview and real Windows seeking. */
+/* Premium media progress with optimistic seeking and live Windows reconciliation. */
 function Progress({
   snap,
   onSeek
@@ -82,6 +82,10 @@ function Progress({
 }) {
   const x = useMotionValue(0);
   const [dragPosition, setDragPosition] = useState<number | null>(null);
+  const [optimisticSeek, setOptimisticSeek] = useState<{
+    positionMs: number;
+    issuedAt: number;
+  } | null>(null);
   const pendingPosition = useRef<number | null>(null);
 
   const duration = Math.max(0, snap.durationMs);
@@ -97,21 +101,60 @@ function Progress({
     )
   );
 
-  // Reset pending seek when a different track starts.
+  // A new track invalidates any drag or optimistic seek from the old track.
   useEffect(() => {
     pendingPosition.current = null;
     setDragPosition(null);
+    setOptimisticSeek(null);
   }, [snap.trackKey]);
 
-  // Animate playback progress, but never fight the user's drag.
+  // Keep the selected position visible until Windows reports a matching seek,
+  // or until the acknowledgement window expires.
+  useEffect(() => {
+    if (!optimisticSeek) return;
+
+    const snapshotIsNewer = snap.receivedAt >= optimisticSeek.issuedAt;
+    const positionMatches =
+      Math.abs(snap.positionMs - optimisticSeek.positionMs) <= 1800;
+
+    if (snapshotIsNewer && positionMatches) {
+      setOptimisticSeek(null);
+      return;
+    }
+
+    const remaining = Math.max(
+      0,
+      3000 - (Date.now() - optimisticSeek.issuedAt)
+    );
+    const timeout = window.setTimeout(() => {
+      setOptimisticSeek(null);
+    }, remaining);
+
+    return () => window.clearTimeout(timeout);
+  }, [optimisticSeek, snap.receivedAt, snap.positionMs]);
+
+  const optimisticPosition = optimisticSeek
+    ? Math.min(
+        duration,
+        optimisticSeek.positionMs +
+          (snap.status === "playing"
+            ? Math.max(0, Date.now() - optimisticSeek.issuedAt)
+            : 0)
+      )
+    : null;
+
+  const effectivePosition =
+    dragPosition ?? optimisticPosition ?? elapsed;
+
+  // Animate playback progress, but never fight a drag or pending seek.
   useEffect(() => {
     if (duration <= 0) {
       x.set(0);
       return;
     }
 
-    if (dragPosition !== null) {
-      x.set(clamp01(dragPosition / duration));
+    if (dragPosition !== null || optimisticSeek !== null) {
+      x.set(clamp01(effectivePosition / duration));
       return;
     }
 
@@ -126,7 +169,15 @@ function Progress({
     });
 
     return () => animation.stop();
-  }, [snap, duration, elapsed, dragPosition, x]);
+  }, [
+    snap,
+    duration,
+    elapsed,
+    dragPosition,
+    optimisticSeek,
+    effectivePosition,
+    x
+  ]);
 
   const updatePosition = (position: number) => {
     const safePosition = Math.min(duration, Math.max(0, position));
@@ -141,10 +192,20 @@ function Progress({
 
     pendingPosition.current = null;
     setDragPosition(null);
+
+    // Update the UI immediately; Windows confirmation arrives asynchronously.
+    setOptimisticSeek({
+      positionMs: Math.round(position),
+      issuedAt: Date.now()
+    });
+
     onSeek(Math.round(position));
   };
 
-  const displayedPosition = dragPosition ?? elapsed;
+  const displayedPosition = Math.min(
+    duration,
+    Math.max(0, effectivePosition)
+  );
 
   return (
     <>
