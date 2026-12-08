@@ -10,6 +10,7 @@
 
 <br/>
 
+[![Latest Release](https://img.shields.io/badge/Latest%20Preview-3.0.0--alpha.5-8B5CF6?style=for-the-badge&logo=github)](https://github.com/MrAryanKode/VYRA/releases/tag/v3.0.0-alpha.5)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#)
 [![Electron](https://img.shields.io/badge/Electron-Desktop%20App-47848F?style=for-the-badge&logo=electron&logoColor=white)](#)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](#)
@@ -18,9 +19,50 @@
 
 <br/>
 
-**[Explore Features](#-features) · [Installation](#-getting-started) · [Architecture](#-architecture) · [Roadmap](#-roadmap)**
+**[⬇ Download for Windows](https://github.com/MrAryanKode/VYRA/releases/tag/v3.0.0-alpha.5) · [Explore Features](#-features) · [Installation](#-getting-started) · [Architecture](#-architecture) · [Roadmap](#-roadmap)**
 
 </div>
+
+---
+
+## ⬇ Latest Windows Preview
+
+<div align="center">
+
+### PULSORA 3.0.0 Alpha 5
+
+**Notification Center Update · Windows x64 · Portable ZIP**
+
+[![Download](https://img.shields.io/badge/Download-Windows%20x64%20ZIP-8B5CF6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/MrAryanKode/VYRA/releases/tag/v3.0.0-alpha.5)
+
+[View release notes and download](https://github.com/MrAryanKode/VYRA/releases/tag/v3.0.0-alpha.5)
+
+</div>
+
+### What's new in Alpha 5
+
+- Search notification history by app, title, and message.
+- Filter notifications by category: messages, email, calls, reminders, and system.
+- Group notification history by application.
+- Access the existing Focus / Do Not Disturb setting from the Notification Center.
+- Browse up to 30 recent in-memory notifications in a scrollable history.
+- Update app icons asynchronously in notification history and active notification cards.
+- Refined Notification Center styling, transitions, and reduced-motion handling.
+- Includes media-seeking responsiveness improvements.
+
+### Download and safety notes
+
+1. Download `PULSORA-3.0.0-alpha.5-Windows-x64.zip` from the release page.
+2. Extract the ZIP to a folder.
+3. Launch `VYRA.exe` from the extracted folder.
+
+> **Preview build:** This is an unsigned, pre-release portable package, not a Windows installer. Windows security features may warn about or block unsigned applications. Do not bypass Windows security controls to run it. The notification history in this version is held in memory and is limited to 30 recent entries; it is not persisted across restarts.
+
+**SHA-256**
+
+```text
+D4957D2D6ED64AF07C06A4A6C87E837D1234276365D220F5CA952F5A3C5FA55F
+```
 
 ---
 
@@ -61,16 +103,21 @@ Bring your media experience directly to your desktop.
 - Track and playback state awareness.
 - Music-responsive interface states.
 - Media controls and contextual display.
+- Responsive seeking interaction.
 
-### 03 — Smart Notifications
+### 03 — Smart Notifications & Notification Center
 
 Keep important information visible without constantly switching applications.
 
 - Windows notification integration.
 - Notification title and content previews.
-- Application identification.
-- Notification history and duplicate protection.
-- Context-aware notification presentation.
+- Application identification and app icons.
+- Searchable notification history.
+- Category filters for messages, email, calls, reminders, and system notifications.
+- Optional grouping by application.
+- Focus / Do Not Disturb control.
+- Duplicate protection and asynchronous app-icon updates.
+- Up to 30 recent notifications held in memory.
 
 ### 04 — Incoming Call Experience
 
@@ -180,39 +227,45 @@ flowchart TD
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### Download the preview
 
-Install the following before starting development:
+For the ready-to-run Windows preview, use the [PULSORA 3.0.0 Alpha 5 release](https://github.com/MrAryanKode/VYRA/releases/tag/v3.0.0-alpha.5). Download the Windows x64 ZIP, extract it, and launch `VYRA.exe`.
+
+This is an unsigned pre-release portable build. It is not an installer, and Windows security features may block it. Do not disable or bypass Windows security protections.
+
+### Build from source
+
+#### Prerequisites
 
 - Windows 10 or Windows 11.
 - Node.js and npm.
 - Git.
 
-### 1. Clone the repository
+#### 1. Clone the repository
 
 ```bash
 git clone https://github.com/MrAryanKode/VYRA.git
 ```
 
-### 2. Enter the project directory
+#### 2. Enter the project directory
 
 ```bash
 cd VYRA
 ```
 
-### 3. Install dependencies
+#### 3. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 4. Start the development environment
+#### 4. Start the development environment
 
 ```bash
 npm run dev
 ```
 
-### 5. Build for production
+#### 5. Build the production frontend
 
 ```bash
 npm run build
@@ -241,6 +294,8 @@ Build the production frontend:
 ```bash
 npm run build
 ```
+
+**Alpha 5 verification:** TypeScript typecheck passed, all 22 automated tests passed, and the Vite production build completed successfully in the development environment used for this release. The Windows installer generation did not complete successfully; the published Windows package is the portable ZIP.
 
 ---
 
@@ -284,12 +339,17 @@ PULSORA is an evolving desktop experience.
 - [x] Animated interface transitions
 - [x] Media activity integration
 - [x] Windows notification integration
+- [x] Searchable notification history
+- [x] Notification category filters
+- [x] Notification grouping by application
+- [x] Focus / Do Not Disturb control
 - [x] Adaptive color palettes
 - [x] Calendar interface
 - [x] System control integration
 - [x] Automated test suite
 - [x] Microsoft Store package preparation
 - [ ] Microsoft Store certification and publication
+- [ ] Persistent notification history
 - [ ] Further customization options
 - [ ] More desktop integrations
 - [ ] Continued performance and animation improvements
@@ -300,11 +360,9 @@ PULSORA is an evolving desktop experience.
 
 ## 🏪 Microsoft Store
 
-PULSORA has a Microsoft Store submission prepared under its Store identity.
+PULSORA has a Microsoft Store submission, but it is not yet publicly available. Store publication remains subject to Microsoft's certification and listing requirements.
 
 **Store ID:** `9P3J46830L1L`
-
-The submission is subject to Microsoft's certification and publication process.
 
 ---
 
