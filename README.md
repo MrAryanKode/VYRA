@@ -66,6 +66,30 @@ D4957D2D6ED64AF07C06A4A6C87E837D1234276365D220F5CA952F5A3C5FA55F
 
 ---
 
+## 🖼️ Screenshots
+
+Explore the PULSORA interface through these genuine captures from the Windows application.
+
+<div align="center">
+
+### Music Player
+
+<img src="docs/01-music-player.png" alt="PULSORA music player showing album artwork, track information, progress and playback controls" width="720" />
+
+### Calendar & Notification History
+
+<img src="docs/02-calendar-notifications.png" alt="PULSORA calendar with recent notification history" width="560" />
+
+### Quick Tools
+
+<img src="docs/03-quick-tools.png" alt="PULSORA quick tools for volume, brightness and Windows controls" width="560" />
+
+### Settings & Personalization
+
+<img src="docs/04-settings.png" alt="PULSORA settings for glass intensity, colors, Do Not Disturb, privacy and startup" width="560" />
+
+</div>
+
 ## ✨ The Experience
 
 PULSORA transforms the traditional desktop experience into something more expressive, interactive, and intuitive.
