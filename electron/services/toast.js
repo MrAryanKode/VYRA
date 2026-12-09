@@ -2,24 +2,35 @@
 "use strict";
 
 // Pure Windows toast parsing helpers.
+
 const ENTITIES = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'"
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'"
 };
 
 const decode = (s) =>
-  s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (_m, e) => {
-    if (e[0] === "#") {
-      const code = e[1].toLowerCase() === "x"
-        ? parseInt(e.slice(2), 16)
-        : parseInt(e.slice(1), 10);
+  s.replace(
+    /&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi,
+    (_m, e) => {
+      if (e[0] === "#") {
+        const code =
+          e[1].toLowerCase() === "x"
+            ? parseInt(e.slice(2), 16)
+            : parseInt(e.slice(1), 10);
 
-      return Number.isFinite(code) && code > 0 && code < 0x110000
-        ? String.fromCodePoint(code)
-        : "";
+        return Number.isFinite(code) &&
+          code > 0 &&
+          code < 0x110000
+          ? String.fromCodePoint(code)
+          : "";
+      }
+
+      return ENTITIES[e.toLowerCase()] ?? "";
     }
-
-    return ENTITIES[e.toLowerCase()] ?? "";
-  });
+  );
 
 function parseToast(xml) {
   const scenario =
@@ -27,14 +38,20 @@ function parseToast(xml) {
 
   const binding = /<binding\b[\s\S]*?<\/binding>/i.exec(xml);
   const scope = binding ? binding[0] : xml;
+
   const texts = [];
   const re = /<text\b([^>]*)>([\s\S]*?)<\/text>/gi;
+
   let m;
 
   while ((m = re.exec(scope))) {
-    if (/placement\s*=\s*"attribution"/i.test(m[1])) continue;
+    if (/placement\s*=\s*"attribution"/i.test(m[1])) {
+      continue;
+    }
 
-    const value = decode(m[2].replace(/<[^>]+>/g, ""))
+    const value = decode(
+      m[2].replace(/<[^>]+>/g, "")
+    )
       .replace(/\s+/g, " ")
       .trim();
 
@@ -48,8 +65,18 @@ function parseToast(xml) {
   };
 }
 
+// Recognize forwarded Phone Link notifications explicitly.
 const KNOWN = [
-  [/whatsapp/i, "WhatsApp"],
+  // WhatsApp forwarded through Phone Link.
+  [
+    /yourphone.*(?:whatsapp|com\.whatsapp)|(?:whatsapp|com\.whatsapp).*yourphone/i,
+    "WhatsApp"
+  ],
+
+  // Native WhatsApp.
+  [/whatsapp|com\.whatsapp/i, "WhatsApp"],
+
+  // Other applications.
   [/yourphone|phonelink|crossdevice/i, "Phone Link"],
   [/teams/i, "Microsoft Teams"],
   [/outlook|\bolk\b|hxoutlook/i, "Outlook"],
@@ -63,15 +90,23 @@ const KNOWN = [
   [/msedge|microsoft\.edge/i, "Edge"],
   [/chrome/i, "Chrome"],
   [/windowscommunicationsapps|\bmail\b/i, "Mail"],
-  [/windows\.systemtoast|immersivecontrolpanel|securityhealth|windowsupdate|windows\.defender|explorer/i, "Windows"]
+  [
+    /windows\.systemtoast|immersivecontrolpanel|securityhealth|windowsupdate|windows\.defender|explorer/i,
+    "Windows"
+  ]
 ];
 
 function appName(aumid) {
+  const value = String(aumid || "");
+
   for (const [re, name] of KNOWN) {
-    if (re.test(aumid)) return name;
+    if (re.test(value)) return name;
   }
 
-  const tail = aumid.includes("!") ? aumid.split("!").pop() : aumid;
+  const tail = value.includes("!")
+    ? value.split("!").pop()
+    : value;
+
   const cleaned = tail
     .replace(/\.exe$/i, "")
     .replace(/_[a-z0-9]{13}$/i, "")
@@ -79,7 +114,8 @@ function appName(aumid) {
     .filter(Boolean)
     .pop() || "App";
 
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return cleaned.charAt(0).toUpperCase() +
+    cleaned.slice(1);
 }
 
 const CALL_APPS = new Set([
@@ -99,7 +135,8 @@ const CALL_TEXT =
 const MISSED_CALL =
   /\bmissed\b[\s\S]{0,80}\bcall\b|\bcall\b[\s\S]{0,80}\bmissed\b/i;
 
-const GENERIC = /^(whatsapp|microsoft teams|phone link|discord|telegram|skype|zoom|slack|missed calls?|missed voice call|missed video call|incoming call|voice call|video call|group call|call)$/i;
+const GENERIC =
+  /^(whatsapp|microsoft teams|phone link|discord|telegram|skype|zoom|slack|missed calls?|missed voice call|missed video call|incoming call|voice call|video call|group call|call)$/i;
 
 function cleanCaller(value) {
   return String(value || "")
@@ -155,13 +192,22 @@ function getCallDetails(title, body) {
 
   const missed = MISSED_CALL.test(text);
 
-  if (!CALL_TEXT.test(text) && !missed) return null;
+  if (!CALL_TEXT.test(text) && !missed) {
+    return null;
+  }
 
   const video = /\bvideo\b/i.test(text);
   const voice = /\bvoice\b/i.test(text);
   const group = /\bgroup\b/i.test(text);
 
-  const kind = video ? "video" : voice ? "voice" : group ? "group" : "audio";
+  const kind = video
+    ? "video"
+    : voice
+      ? "voice"
+      : group
+        ? "group"
+        : "audio";
+
   const caller = extractCaller(title, body);
 
   const label = missed
@@ -170,22 +216,45 @@ function getCallDetails(title, body) {
       ? "Incoming call"
       : `${kind[0].toUpperCase()}${kind.slice(1)} call`;
 
-  return { caller, kind, missed, label };
+  return {
+    caller,
+    kind,
+    missed,
+    label
+  };
 }
 
 function categorize(app, scenario, title, body) {
   const details = getCallDetails(title, body);
 
   if (details?.missed) return "message";
-  if (scenario === "incomingcall") return "call";
+
+  if (scenario === "incomingcall") {
+    return "call";
+  }
 
   if (CALL_APPS.has(app) && details) {
     return "call";
   }
 
-  if (scenario === "reminder" || scenario === "alarm") return "reminder";
-  if (app === "Outlook" || app === "Gmail" || app === "Mail") return "email";
-  if (app === "Windows") return "system";
+  if (
+    scenario === "reminder" ||
+    scenario === "alarm"
+  ) {
+    return "reminder";
+  }
+
+  if (
+    app === "Outlook" ||
+    app === "Gmail" ||
+    app === "Mail"
+  ) {
+    return "email";
+  }
+
+  if (app === "Windows") {
+    return "system";
+  }
 
   return "message";
 }

@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
+
 const {
   parseToast,
   appName,
@@ -29,7 +30,8 @@ const wpnDir = () =>
   );
 
 /**
- * Reads Windows notification database safely using a temporary copy.
+ * Reads Windows notification database safely
+ * using a temporary copy.
  */
 function readRows(dir, tmpRoot = os.tmpdir()) {
   let DatabaseSync;
@@ -58,7 +60,7 @@ function readRows(dir, tmpRoot = os.tmpdir()) {
   try {
     fs.copyFileSync(src, copy);
 
-    // The WAL contains recent notifications.
+    // Include recent notifications stored in the WAL.
     const wal = src + "-wal";
 
     if (fs.existsSync(wal)) {
@@ -68,7 +70,8 @@ function readRows(dir, tmpRoot = os.tmpdir()) {
     db = new DatabaseSync(copy);
 
     const cols = new Set(
-      db.prepare("PRAGMA table_info(Notification)").all()
+      db.prepare("PRAGMA table_info(Notification)")
+        .all()
         .map((c) => c.name)
     );
 
@@ -137,14 +140,23 @@ function readRows(dir, tmpRoot = os.tmpdir()) {
   }
 }
 
-/** Converts raw Windows rows into VYRA notifications. */
+/**
+ * Converts raw Windows rows into PULSORA notifications.
+ */
 function toNotification(row) {
   const t = parseToast(row.payload);
 
   if (!t.title && !t.body) return null;
 
   const app = appName(row.aumid || "");
-  const category = categorize(app, t.scenario, t.title, t.body);
+
+  const category = categorize(
+    app,
+    t.scenario,
+    t.title,
+    t.body
+  );
+
   const call = getCallDetails(t.title, t.body);
 
   return {
@@ -157,16 +169,12 @@ function toNotification(row) {
     arrivedAt: row.arrivedAt
   };
 }
+
 /**
  * Windows notification database watcher.
  *
  * fs.watch is the primary trigger.
  * A 2-second safety scan catches missed filesystem events.
- *
- * IMPORTANT:
- * Windows notification history does not provide reliable live
- * call state. A notification disappearing from the database
- * does not prove that a call has ended.
  */
 class NotificationService extends EventEmitter {
   constructor({ log = () => {}, dir = wpnDir() } = {}) {
@@ -178,10 +186,11 @@ class NotificationService extends EventEmitter {
     this.lastId = 0;
     this.baselined = false;
 
+    // Tracks the last known contents of each database row.
+    this.seenRows = new Map();
+
     this.history = [];
 
-    // Tracks incoming-call notification IDs.
-    // These are not removed merely because a row disappears.
     this.activeCalls = new Set();
 
     // Duplicate notification protection.
@@ -208,7 +217,7 @@ class NotificationService extends EventEmitter {
       return;
     }
 
-    // Register watcher BEFORE the initial scan.
+    // Register watcher before initial scan.
     try {
       this.watcher = fs.watch(
         this.dir,
@@ -238,11 +247,10 @@ class NotificationService extends EventEmitter {
       this.log(`watch failed: ${err.message}`);
     }
 
-    // Initial scan establishes the baseline and restores
-    // recent notification history.
+    // Initial scan establishes baseline.
     this.scan();
 
-    // Safety fallback for missed filesystem events.
+    // Safety fallback.
     this.safety = setInterval(
       () => this.scan(),
       SAFETY_SCAN_MS
@@ -293,7 +301,7 @@ class NotificationService extends EventEmitter {
   }
 
   /**
-   * Creates a stable key for duplicate detection.
+   * Creates a stable duplicate-detection key.
    */
   notificationKey(n) {
     return `${n.app}|${n.title}|${n.body}`;
@@ -353,13 +361,7 @@ class NotificationService extends EventEmitter {
   }
 
   /**
-   * Restores recent notifications when VYRA starts.
-   *
-   * Recent notifications populate history.
-   * Recent incoming calls are also emitted so the island
-   * can display them after startup.
-   *
-   * Old notifications are not replayed.
+   * Restores recent notifications when PULSORA starts.
    */
   restoreStartupHistory(rows) {
     const now = Date.now();
@@ -381,8 +383,6 @@ class NotificationService extends EventEmitter {
 
       restored.push(n);
 
-      // Remember restored entries to avoid immediately
-      // displaying duplicates during the next scan.
       this.recent.set(
         this.notificationKey(n),
         now
@@ -395,9 +395,7 @@ class NotificationService extends EventEmitter {
 
     this.history = restored.slice(0, HISTORY_MAX);
 
-    // Emit only recent incoming calls.
-    // Ordinary notifications are restored in history
-    // without replaying their animations.
+    // Only restore incoming calls as live events.
     for (const n of [...restored].reverse()) {
       if (n.category === "call") {
         this.log(
@@ -411,15 +409,48 @@ class NotificationService extends EventEmitter {
     this.pruneRecent(now);
   }
 
+  /**
+   * Detects changes to existing database records.
+   */
+  rowSignature(row) {
+    return [
+      row.arrivedAt,
+      row.aumid || "",
+      row.payload || ""
+    ].join("|");
+  }
+
+  /**
+   * Prevents the row tracking map from growing indefinitely.
+   */
+  trimSeenRows() {
+    while (this.seenRows.size > 500) {
+      const oldestKey = this.seenRows.keys().next().value;
+      this.seenRows.delete(oldestKey);
+    }
+  }
+
+  /**
+   * Processes newly inserted and updated notification rows.
+   */
   handle(rows) {
     if (!Array.isArray(rows)) return;
 
-    // First scan: establish baseline and restore recent history.
+    // First scan: establish baseline.
     if (!this.baselined) {
       this.lastId = rows.reduce(
         (m, r) => Math.max(m, Number(r.id) || 0),
         0
       );
+
+      for (const row of rows) {
+        this.seenRows.set(
+          Number(row.id),
+          this.rowSignature(row)
+        );
+      }
+
+      this.trimSeenRows();
 
       this.baselined = true;
 
@@ -432,20 +463,36 @@ class NotificationService extends EventEmitter {
       return;
     }
 
-    // Do NOT infer call termination from missing database rows.
-    // The query is limited to recent entries and Windows does
-    // not expose reliable call-state information here.
+    // Detect both new rows and updates to existing rows.
+    const changed = [];
 
-    const fresh = rows
-      .filter((r) => Number(r.id) > this.lastId)
-      .sort((a, b) => a.id - b.id);
+    for (const row of rows) {
+      const id = Number(row.id) || 0;
+      const signature = this.rowSignature(row);
+      const previous = this.seenRows.get(id);
 
-    for (const row of fresh) {
+      if (previous === signature) {
+        continue;
+      }
+
+      this.seenRows.set(id, signature);
+      changed.push(row);
+
       this.lastId = Math.max(
         this.lastId,
-        Number(row.id) || 0
+        id
       );
+    }
 
+    this.trimSeenRows();
+
+    changed.sort(
+      (a, b) =>
+        a.arrivedAt - b.arrivedAt ||
+        a.id - b.id
+    );
+
+    for (const row of changed) {
       const age = Date.now() - row.arrivedAt;
 
       if (age < 0 || age > FRESH_MS) {
@@ -475,6 +522,7 @@ class NotificationService extends EventEmitter {
     }
 
     this.watcher = null;
+    this.seenRows.clear();
 
     this.removeAllListeners();
   }
@@ -486,4 +534,5 @@ module.exports = {
   toNotification,
   wpnDir
 };
+
 void 0;

@@ -1,10 +1,10 @@
 {
-  "name": "vyra",
+  "name": "pulsora",
   "version": "3.0.0-alpha.5",
-  "description": "VYRA - a Dynamic Island for Windows 10 and Windows 11",
+  "description": "PULSORA - Dynamic Island for Windows 10 and Windows 11",
   "main": "electron/main.js",
   "private": true,
-  "author": "VYRA",
+  "author": "PULSORA",
   "license": "MIT",
   "scripts": {
     "dev": "concurrently -k -n vite,electron \"vite\" \"wait-on tcp:127.0.0.1:5173 && cross-env VYRA_DEV=1 electron .\"",
@@ -38,7 +38,7 @@
   },
   "build": {
     "appId": "com.vyra.island",
-    "productName": "VYRA",
+    "productName": "PULSORA",
     "artifactName": "${productName}-Setup-${version}.${ext}",
     "directories": {
       "output": "release"
@@ -68,7 +68,7 @@
           ]
         }
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/PULSORA_AppIcon.ico"
     },
     "nsis": {
       "oneClick": true,
